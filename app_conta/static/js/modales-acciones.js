@@ -620,7 +620,7 @@ export async function abrirModalIngreso(pestañaInicial = "libre") {
                       <div class="card-nomina-sub">Cobro íntegro en La Caixa</div>
                       <div class="card-nomina-cifra">+${plantillaMJ.importe_estimado} €</div>
                       <div class="card-nomina-tags">
-                        <span class="tag-simple">📦 5 Botes + Amortización Coche</span>
+                        <span class="tag-simple">📦 5 Botes + Préstamo Coche Hyundai</span>
                         <span class="tag-bancos">La Caixa</span>
                       </div>
                     </div>
@@ -915,7 +915,7 @@ export async function abrirModalIngreso(pestañaInicial = "libre") {
             <div class="nomina-info-alert info">
               <span class="alert-icon">ℹ️</span>
               <span class="alert-text">
-                Se reparte en La Caixa: Gasolina (40 €), IRPF (27,64 €), Paro (199,01 €), Ocio (132,67 €), Mejoras (132,67 €) y amortiza directamente −199,01 € del préstamo del coche.
+                Se reparte en La Caixa: Gasolina (40 €), IRPF (27,64 €), Paro (199,01 €), Ocio (132,67 €), Mejoras (132,67 €) y <strong>descuenta directamente −199,01 € del Préstamo Coche Hyundai</strong>.
               </span>
             </div>
           </div>
@@ -1061,15 +1061,19 @@ export async function abrirModalPlantillasNomina(plantillaAEditarId = null) {
   `;
 
   try {
-    const [resPlantillas, resCuentas, resBotes] = await Promise.all([
+    const [resPlantillas, resCuentas, resBotes, resPrestamos] = await Promise.all([
       API.get("/plantillas-reparto"),
       API.get("/cuentas"),
       API.get("/botes"),
+      API.get("/prestamos"),
     ]);
 
     const plantillas = resPlantillas || [];
     const cuentas = resCuentas.items || [];
     const botes = resBotes.items || [];
+    const prestamos = (resPrestamos?.items || []).filter(
+      (p) => p.activo && Number(p.importe_pendiente) > 0
+    );
 
     const cuentasBancos = cuentas.filter(
       (c) => c.tipo === "banco" || c.tipo === "efectivo" || !c.tipo
@@ -1274,18 +1278,45 @@ export async function abrirModalPlantillasNomina(plantillaAEditarId = null) {
           </select>
         </div>
         <div class="fcr-col fcr-bote">
-          <label class="fcr-mobile-label">📦 Sobre / Bote</label>
+          <label class="fcr-mobile-label">📦 Destino / Sobre / Préstamo</label>
           <select class="fcr-select-bote">
             <option value="">— Sin sobre (Libre en cuenta) —</option>
-            ${botes
-              .map(
-                (b) => `
-              <option value="${b.id}" ${String(b.id) === String(boteId) ? "selected" : ""}>
-                📦 ${esc(b.nombre)}
-              </option>
+            <optgroup label="🐷 Sobres y Botes de Ahorro">
+              ${botes
+                .map(
+                  (b) => `
+                <option value="${b.id}" ${String(b.id) === String(boteId) ? "selected" : ""}>
+                  📦 ${esc(b.nombre)}
+                </option>
+              `
+                )
+                .join("")}
+            </optgroup>
+            ${
+              prestamos && prestamos.length > 0
+                ? `
+            <optgroup label="🚗 Préstamos (Amortización directa)">
+              ${prestamos
+                .map((p) => {
+                  const pNombreLow = (p.nombre || "").toLowerCase();
+                  const cLow = (concepto || "").toLowerCase();
+                  const selecPrestamo =
+                    !boteId &&
+                    (cLow.includes("hyundai") ||
+                      cLow.includes("coche") ||
+                      cLow.includes(pNombreLow) ||
+                      (pNombreLow.includes("coche") && (cLow.includes("coche") || cLow.includes("prestamo") || cLow.includes("préstamo"))));
+                  return `
+                <option value="prestamo:${p.id}" ${selecPrestamo ? "selected" : ""}>
+                  🚗 ${esc(p.nombre)} (Amortización)
+                </option>
+              `;
+                })
+                .join("")}
+            </optgroup>
             `
-              )
-              .join("")}
+                : ""
+            }
           </select>
         </div>
         <div class="fcr-col fcr-concepto">
@@ -1303,11 +1334,18 @@ export async function abrirModalPlantillasNomina(plantillaAEditarId = null) {
       `;
 
       fila.querySelector(".fcr-btn-delete").addEventListener("click", () => fila.remove());
-      // Auto-rellenar concepto al elegir bote si estaba vacío
+      // Auto-rellenar concepto al elegir bote o préstamo si estaba vacío
       fila.querySelector(".fcr-select-bote").addEventListener("change", (e) => {
         const inpConc = fila.querySelector(".fcr-input-concepto");
-        if (!inpConc.value.trim() && e.target.value) {
-          const bSel = botes.find((b) => String(b.id) === e.target.value);
+        const val = e.target.value;
+        if (val.startsWith("prestamo:")) {
+          const pId = Number(val.split(":")[1]);
+          const pSel = prestamos.find((p) => p.id === pId);
+          if (pSel && (!inpConc.value.trim() || inpConc.value.includes("Amortización"))) {
+            inpConc.value = `Amortización Préstamo ${pSel.nombre}`;
+          }
+        } else if (!inpConc.value.trim() && val) {
+          const bSel = botes.find((b) => String(b.id) === val);
           if (bSel) inpConc.value = bSel.nombre;
         }
       });
@@ -1395,15 +1433,34 @@ export async function abrirModalPlantillasNomina(plantillaAEditarId = null) {
         const lineas = [];
         let totalEstimado = 0;
         containerConfig.querySelectorAll(".fila-config-reparto").forEach((fila) => {
-          const boteId = fila.querySelector(".fcr-select-bote").value;
+          const boteVal = fila.querySelector(".fcr-select-bote").value;
           const cuentaLineaId = fila.querySelector(".fcr-select-cuenta")?.value || "";
-          const concepto = fila.querySelector(".fcr-input-concepto").value.trim();
+          let concepto = fila.querySelector(".fcr-input-concepto").value.trim();
           const importeStr = fila.querySelector(".fcr-input-importe").value.trim();
           const num = parseFloat(importeStr) || 0;
           totalEstimado += num;
 
+          let realBoteId = null;
+          if (boteVal.startsWith("prestamo:")) {
+            const pId = Number(boteVal.split(":")[1]);
+            const pSel = prestamos.find((p) => p.id === pId);
+            realBoteId = null;
+            if (!concepto) {
+              concepto = `Amortización Préstamo ${pSel?.nombre || "Coche Hyundai"}`;
+            } else if (
+              !concepto.toLowerCase().includes("hyundai") &&
+              !concepto.toLowerCase().includes("coche") &&
+              !concepto.toLowerCase().includes("prestamo") &&
+              !concepto.toLowerCase().includes("préstamo")
+            ) {
+              concepto = `Amortización Préstamo ${pSel?.nombre || "Coche"}: ${concepto}`;
+            }
+          } else if (boteVal) {
+            realBoteId = Number(boteVal);
+          }
+
           lineas.push({
-            bote_id: boteId ? Number(boteId) : null,
+            bote_id: realBoteId,
             cuenta_id: cuentaLineaId ? Number(cuentaLineaId) : null,
             concepto: concepto || "Reparto",
             importe: importeStr || "0.00",

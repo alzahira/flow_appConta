@@ -987,7 +987,7 @@ if ("serviceWorker" in navigator) {
   if ("caches" in window) {
     caches.keys().then((keys) => {
       keys.forEach((key) => {
-        if (key !== "app-conta-shell-v101") {
+        if (key !== "app-conta-shell-v102") {
           caches.delete(key);
         }
       });

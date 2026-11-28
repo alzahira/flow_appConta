@@ -412,4 +412,80 @@ def test_reparto_hogar_descuenta_deuda_dazn(client):
     assert d_despues["estado"] == "pendiente"
 
 
+def test_reparto_nomina_mj_descuenta_prestamo_coche_y_cuadra_formula(client):
+    """Verifica que el reparto de nómina descuenta de la deuda del Coche Hyundai y la conciliación queda cuadrada."""
+    # 1. Crear cuenta Caixa
+    r_cta = client.post(
+        "/api/v1/cuentas",
+        json={
+            "nombre": "Caixa Auto Test",
+            "tipo": "banco",
+            "saldo_inicial": "1000.00",
+            "fecha_apertura": "2026-01-01",
+        },
+    )
+    assert r_cta.status_code == 201
+    cuenta_id = r_cta.json()["id"]
+
+    # 2. Crear préstamo Coche Hyundai
+    r_prestamo = client.post(
+        "/api/v1/prestamos",
+        json={
+            "nombre": "Coche Hyundai",
+            "entidad": "Santander Consumer",
+            "tipo": "coche",
+            "importe_inicial": "10000.00",
+            "importe_pendiente": "7389.06",
+            "fecha_inicio": "2024-01-01",
+        },
+    )
+    assert r_prestamo.status_code == 201
+    prestamo_id = r_prestamo.json()["id"]
+
+    # 3. Crear botes de nómina
+    r_b_gas = client.post("/api/v1/botes", json={"nombre": "Gasolina mes", "tipo": "ahorro"})
+    r_b_paro = client.post("/api/v1/botes", json={"nombre": "Guardado Resto Paro", "tipo": "ahorro"})
+
+    # 4. Crear plantilla de reparto Nómina MJ
+    r_p = client.post(
+        "/api/v1/plantillas-reparto",
+        json={
+            "nombre": "Nómina MJ Test",
+            "cuenta_id": cuenta_id,
+            "importe_estimado": "731.00",
+            "lineas": [
+                {"bote_id": r_b_gas.json()["id"], "concepto": "Gasolina mes", "importe": "40.00"},
+                {"bote_id": None, "concepto": "Amortización Préstamo Coche Hyundai (30%)", "importe": "199.01"},
+                {"bote_id": r_b_paro.json()["id"], "concepto": "Bote del Paro", "importe": "491.99"},
+            ],
+        },
+    )
+    assert r_p.status_code == 201
+    plantilla_id = r_p.json()["id"]
+
+    # Estado de conciliación ANTES del reparto
+    r_conc_antes = client.get("/api/v1/conciliacion")
+    assert r_conc_antes.status_code == 200
+    dif_antes = float(r_conc_antes.json()["diferencia_formula"])
+
+    # 5. Ejecutar la plantilla
+    r_ej = client.post(
+        f"/api/v1/plantillas-reparto/{plantilla_id}/ejecutar",
+        json={"fecha": "2026-11-28", "descripcion_general": "Nómina MJ Noviembre"},
+    )
+    assert r_ej.status_code == 200, r_ej.text
+
+    # 6. Comprobar que el préstamo Coche Hyundai se redujo en exactamente 199.01 €
+    # 7389.06 - 199.01 = 7190.05 €
+    p_despues = client.get(f"/api/v1/prestamos/{prestamo_id}").json()
+    assert p_despues["importe_pendiente"] == "7190.05"
+
+    # 7. Comprobar que la conciliación no sufre ninguna desviación (delta = 0.00 €)
+    r_conc_despues = client.get("/api/v1/conciliacion")
+    assert r_conc_despues.status_code == 200
+    dif_despues = float(r_conc_despues.json()["diferencia_formula"])
+    assert round(abs(dif_despues - dif_antes), 2) == 0.00
+
+
+
 

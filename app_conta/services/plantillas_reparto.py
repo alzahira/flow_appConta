@@ -262,7 +262,7 @@ def sembrar_plantilla_nomina_mj(db: Session, hogar_id: int) -> PlantillaReparto 
         {
             "bote_id": None,
             "cuenta_id": cta_caixa.id,
-            "concepto": "Amortización Préstamo Coche (30%)",
+            "concepto": "Amortización Préstamo Coche Hyundai (30%)",
             "importe": "199.01",
         },
         {
@@ -649,18 +649,28 @@ def ejecutar_reparto(
             if cfg_prev and cfg_prev.meses_pagados < 12:
                 cfg_prev.meses_pagados += 1
 
-        # 2. Si la línea es de amortización de préstamo coche:
+        # 2. Si la línea es de amortización de préstamo coche / hyundai:
         # Descontar el importe directamente de la deuda del préstamo coche
-        if "coche" in concepto_low and (
-            "prstamo" in concepto_low
-            or "prestamo" in concepto_low
-            or "amortizaci" in concepto_low
-        ):
+        es_linea_coche = (
+            ("coche" in concepto_low or "hyundai" in concepto_low)
+            and (
+                "prstamo" in concepto_low
+                or "prestamo" in concepto_low
+                or "amortizaci" in concepto_low
+                or "coche" in concepto_low
+                or "hyundai" in concepto_low
+            )
+        )
+        if es_linea_coche:
             prestamo_coche = db.scalar(
                 select(Prestamo).where(
-                    Prestamo.hogar_id == str(cuenta.hogar_id),
+                    (Prestamo.hogar_id == str(cuenta.hogar_id))
+                    | (Prestamo.hogar_id == cuenta.hogar_id),
                     Prestamo.activo.is_(True),
-                    Prestamo.nombre.ilike("%coche%"),
+                    (
+                        Prestamo.nombre.ilike("%coche%")
+                        | Prestamo.nombre.ilike("%hyundai%")
+                    ),
                 )
             )
             if prestamo_coche:

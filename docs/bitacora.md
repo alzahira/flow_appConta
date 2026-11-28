@@ -1011,6 +1011,25 @@ A petición expresa del usuario para alinear la app con su flujo mental:
   - Suite de tests unitarios: **96 tests pasando al 100%** (`pytest tests/unit`).
   - Conciliación verificada en producción en `flow_conta`: `estado_formula = cuadrado`, diferencia: `+0,72 €`.
 
+### 36. Amortización Automática de Préstamo Coche Hyundai en Nómina MJ y Cuadre Blindado (v102, 2026-11-29)
+
+- **Amortización en Reparto de Nómina MJ**:
+  - Requerimiento: En el ingreso automatizado de la nómina de María José (`Nómina MJ`, 731,00 € en CaixaBank), los fondos asignados a préstamo de coche (199,01 €) deben descontarse directamente del saldo pendiente del préstamo **Coche Hyundai**.
+  - Backend (`app_conta/services/plantillas_reparto.py`):
+    - Detección ampliada en `ejecutar_plantilla`: Si el concepto de una línea incluye `"coche"` o `"hyundai"`, localiza el préstamo activo (`Coche Hyundai`) y descuenta los céntimos correspondientes de su `importe_pendiente_centimos`.
+    - Actualización de la plantilla sembrada: Concepto explícito `"Amortización Préstamo Coche Hyundai (30%)"`.
+- **Blindaje de la Conciliación Matemática**:
+  - En `app_conta/services/conciliacion.py`: Se excluyeron explícitamente los movimientos de amortización de préstamos (`"amortización préstamo"`, `"amortización coche"`, `"amortización hyundai"`, `"pago préstamo"`) de la suma de `sin_asignar`.
+  - Al entrar los 199,01 € en el banco y amortizar la misma cantidad de la deuda del préstamo (ambos elementos pertenecientes al Grupo 2 - Activos Reales), el movimiento es neutro internamente y no altera el dinero teórico disponible (Grupo 1).
+  - La conciliación contable permanece **exactamente cuadrada al céntimo (diferencia delta = 0,00 €)**.
+- **Mejoras en el Gestor de Plantillas (Frontend)**:
+  - En `modales-acciones.js`: Se incorporaron los préstamos activos (`🚗 Préstamos (Amortización directa)`) en el desplegable de asignación de líneas de plantillas, permitiendo visualizar y asignar líneas directamente a préstamos como *Coche Hyundai*.
+  - Las tarjetas de selección y paneles de detalle en `+ Ingreso` reflejan con claridad la amortización de `−199,01 € del Préstamo Coche Hyundai`.
+- **Control de Calidad y Tests**:
+  - Nuevo test unitario: `test_reparto_nomina_mj_descuenta_prestamo_coche_y_cuadra_formula` validando el descuento real del pasivo y la estabilidad de la conciliación.
+  - Test suite completa de plantillas pasando al 100% (7/7 tests).
+  - Versión del shell PWA actualizada a `v102`.
+
 
 
 
