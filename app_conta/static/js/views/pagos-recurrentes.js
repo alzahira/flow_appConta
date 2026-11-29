@@ -358,6 +358,7 @@ export default vista("pagos-recurrentes", async () => {
 
   // Recalcular suma en directo si se cambian importes o checkboxes
   function recalcularTotales() {
+    let granTotal = 0;
     vistaEl.querySelectorAll(".card-banco-recibos").forEach((card) => {
       let suma = 0;
       card.querySelectorAll(".row-pago-rec").forEach((row) => {
@@ -367,25 +368,40 @@ export default vista("pagos-recurrentes", async () => {
           suma += parseFloat(inp.value) || 0;
         }
       });
+      granTotal += suma;
       const lblVal = card.querySelector(".cbr-total-value");
       const sumBtn = card.querySelector(".sum-banco");
       if (lblVal) lblVal.textContent = `${suma.toFixed(2)} €`;
       if (sumBtn) sumBtn.textContent = suma.toFixed(2);
     });
+    const heroTotal = vistaEl.querySelector(".hero-total-amount");
+    if (heroTotal) heroTotal.textContent = `${granTotal.toFixed(2)} €`;
+    const btnEjTodos = vistaEl.querySelector("#btn-ejecutar-todos");
+    if (btnEjTodos) {
+      btnEjTodos.innerHTML = `${icono("rayo")} Aplicar Todos (${granTotal.toFixed(2)} €)`;
+    }
   }
 
   vistaEl.querySelectorAll(".input-importe-pago").forEach((inp) => {
     inp.addEventListener("input", recalcularTotales);
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") inp.blur();
+    });
     // Guardado en directo al cambiar el importe directamente en la tabla
     inp.addEventListener("change", async () => {
+      recalcularTotales();
       const id = inp.dataset.id;
       const nuevoImporte = inp.value;
       if (!id || !nuevoImporte) return;
       try {
         await API.patch(`/pagos-recurrentes/${id}`, { importe: nuevoImporte });
-        inp.style.transition = "border-color 0.3s";
+        inp.style.transition = "border-color 0.3s, background-color 0.3s";
         inp.style.borderColor = "var(--color-exito, #10b981)";
-        setTimeout(() => { inp.style.borderColor = ""; }, 1500);
+        inp.style.backgroundColor = "rgba(16, 185, 129, 0.1)";
+        setTimeout(() => {
+          inp.style.borderColor = "";
+          inp.style.backgroundColor = "";
+        }, 1500);
       } catch (err) {
         alert(err.message || "Error al actualizar importe del recibo");
       }

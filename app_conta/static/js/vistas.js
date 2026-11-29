@@ -3,9 +3,9 @@
 
 const rutas = [];
 
-/** Registra una vista: vista("cuentas", renderCuentas). */
-export function vista(nombre, render) {
-  rutas.push({ nombre, render });
+/** Registra una vista: vista("cuentas", renderCuentas, initCuentas). */
+export function vista(nombre, render, init = null) {
+  rutas.push({ nombre, render, init });
 }
 
 /** Devuelve la lista de vistas registradas (para pintar la navegación). */

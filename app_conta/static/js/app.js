@@ -103,6 +103,13 @@ export async function navegar() {
   try {
     main.innerHTML = await actual.render();
     main.dataset.vista = actual.nombre;
+    if (typeof actual.init === "function") {
+      try {
+        actual.init(main);
+      } catch (errInit) {
+        console.error("Error al inicializar interactividad de vista:", actual.nombre, errInit);
+      }
+    }
   } catch (e) {
     main.innerHTML = `<div class="tarjeta mensaje-error">No se pudo cargar la pantalla: ${e.message}</div>`;
   }
@@ -968,7 +975,7 @@ if ("serviceWorker" in navigator) {
   if ("caches" in window) {
     caches.keys().then((keys) => {
       keys.forEach((key) => {
-        if (key !== "app-conta-shell-v105") {
+        if (key !== "app-conta-shell-v106") {
           caches.delete(key);
         }
       });
@@ -976,7 +983,7 @@ if ("serviceWorker" in navigator) {
   }
 
   navigator.serviceWorker
-    .register("/static/sw.js?v=101")
+    .register("/static/sw.js?v=106")
     .then((reg) => reg.update())
     .catch(() => {});
   let refreshing = false;
