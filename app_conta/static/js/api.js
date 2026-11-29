@@ -35,6 +35,19 @@ const API = {
     if (!r.ok) await lanzarErrorHttp(r);
     return r.json();
   },
+  async put(ruta, cuerpo) {
+    const opciones = {
+      method: "PUT",
+      headers: { Accept: "application/json" },
+    };
+    if (cuerpo !== undefined) {
+      opciones.headers["Content-Type"] = "application/json";
+      opciones.body = JSON.stringify(cuerpo);
+    }
+    const r = await fetch(`/api/v1${ruta}`, opciones);
+    if (!r.ok) await lanzarErrorHttp(r);
+    return r.json();
+  },
   async del(ruta) {
     const r = await fetch(`/api/v1${ruta}`, { method: "DELETE" });
     if (!r.ok) await lanzarErrorHttp(r);

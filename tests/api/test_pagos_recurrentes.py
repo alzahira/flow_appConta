@@ -61,7 +61,7 @@ def test_flujo_pagos_recurrentes(client):
     assert r_nuevo.json()["concepto"] == "Gimnasio"
     assert r_nuevo.json()["importe"] == "35.00"
 
-    # 4. Modificar el pago
+    # 4. Modificar el pago con PUT y PATCH
     r_mod = client.put(
         f"/api/v1/pagos-recurrentes/{nuevo_id}",
         json={"importe": "39.90", "concepto": "Gimnasio Premium"},
@@ -69,6 +69,14 @@ def test_flujo_pagos_recurrentes(client):
     assert r_mod.status_code == 200
     assert r_mod.json()["importe"] == "39.90"
     assert r_mod.json()["concepto"] == "Gimnasio Premium"
+
+    r_patch = client.patch(
+        f"/api/v1/pagos-recurrentes/{nuevo_id}",
+        json={"importe": "42.00"},
+    )
+    assert r_patch.status_code == 200
+    assert r_patch.json()["importe"] == "42.00"
+    assert r_patch.json()["concepto"] == "Gimnasio Premium"
 
     # 5. Ejecutar solo ese pago personalizado
     r_ejec = client.post(

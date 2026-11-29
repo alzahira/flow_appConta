@@ -266,10 +266,20 @@ export default vista("pagos-recurrentes", async () => {
     }
 
     modal.style.display = "flex";
+    modal.classList.add("abierto");
   }
 
   function cerrarModal() {
-    if (modal) modal.style.display = "none";
+    if (modal) {
+      modal.classList.remove("abierto");
+      modal.style.display = "none";
+    }
+  }
+
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) cerrarModal();
+    });
   }
 
   if (btnCerrar) btnCerrar.addEventListener("click", cerrarModal);
@@ -314,6 +324,9 @@ export default vista("pagos-recurrentes", async () => {
     formPago.addEventListener("submit", async (e) => {
       e.preventDefault();
       errBox.style.display = "none";
+      const btnGuardar = vistaEl.querySelector("#btn-guardar-pago");
+      if (btnGuardar) btnGuardar.disabled = true;
+
       const id = vistaEl.querySelector("#pago-id").value;
       const concepto = vistaEl.querySelector("#pago-concepto").value.trim();
       const cuentaId = vistaEl.querySelector("#pago-cuenta").value;
@@ -336,6 +349,7 @@ export default vista("pagos-recurrentes", async () => {
         cerrarModal();
         if (window.navegar) await window.navegar();
       } catch (err) {
+        if (btnGuardar) btnGuardar.disabled = false;
         errBox.textContent = err.message || "Error al guardar el recibo";
         errBox.style.display = "block";
       }
@@ -362,10 +376,32 @@ export default vista("pagos-recurrentes", async () => {
 
   vistaEl.querySelectorAll(".input-importe-pago").forEach((inp) => {
     inp.addEventListener("input", recalcularTotales);
+    // Guardado en directo al cambiar el importe directamente en la tabla
+    inp.addEventListener("change", async () => {
+      const id = inp.dataset.id;
+      const nuevoImporte = inp.value;
+      if (!id || !nuevoImporte) return;
+      try {
+        await API.patch(`/pagos-recurrentes/${id}`, { importe: nuevoImporte });
+        inp.style.transition = "border-color 0.3s";
+        inp.style.borderColor = "var(--color-exito, #10b981)";
+        setTimeout(() => { inp.style.borderColor = ""; }, 1500);
+      } catch (err) {
+        alert(err.message || "Error al actualizar importe del recibo");
+      }
+    });
   });
 
   vistaEl.querySelectorAll(".chk-pago-item").forEach((chk) => {
-    chk.addEventListener("change", recalcularTotales);
+    chk.addEventListener("change", async () => {
+      recalcularTotales();
+      const id = chk.dataset.id;
+      if (id) {
+        try {
+          await API.patch(`/pagos-recurrentes/${id}`, { activo: chk.checked });
+        } catch (_) {}
+      }
+    });
   });
 
   vistaEl.querySelectorAll(".chk-select-all-banco").forEach((chkAll) => {

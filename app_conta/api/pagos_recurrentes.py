@@ -96,6 +96,7 @@ def get_pago_recurrente(
 
 
 @router.put("/{pago_id}")
+@router.patch("/{pago_id}")
 def put_pago_recurrente(
     pago_id: int,
     payload: PagoRecurrenteUpdate,
