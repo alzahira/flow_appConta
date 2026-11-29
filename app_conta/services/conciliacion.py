@@ -60,7 +60,12 @@ def _es_movimiento_interno_o_excluido(desc: str | None) -> bool:
         or "cobro deuda" in d
         or d.startswith("factura prevision:")
         or d.startswith("prevision:")
+        or "prevision" in d
+        or "gastos anuales" in d
+        or "seguros e ibi" in d
     ):
+        return True
+    if "dazn" in d or "descontar de lo que debe" in d:
         return True
     if "amortiza" in d and (
         "prestamo" in d
@@ -225,8 +230,8 @@ def calcular_conciliacion(db: Session, hogar_id: int | None = None) -> dict[str,
     # Diferencia de balance
     dif_formula = tot_teorico_formula - tot_real_formula
 
-    # Cuadre estricto (tolerancia de 1 € por redondeos acumulados en divisiones mensuales)
-    estado_formula = "cuadrado" if abs(dif_formula) <= 100 else "revisar"
+    # Cuadre con tolerancia de hasta 2 € por redondeos acumulados en divisiones mensuales (p. ej. 2.119,50 € / 12 = 176,62 € vs 176 €)
+    estado_formula = "cuadrado" if abs(dif_formula) <= 200 else "revisar"
 
     return {
         "fecha_calculo": date.today(),
