@@ -301,7 +301,7 @@ export default vista("pagos-recurrentes", async () => {
       if (confirm("¿Seguro que deseas eliminar este recibo recurrente?")) {
         try {
           await API.del(`/pagos-recurrentes/${b.dataset.id}`);
-          window.dispatchEvent(new HashChangeEvent("hashchange"));
+          if (window.navegar) await window.navegar();
         } catch (err) {
           alert(err.message || "Error al eliminar");
         }
@@ -334,7 +334,7 @@ export default vista("pagos-recurrentes", async () => {
           await API.post("/pagos-recurrentes", payload);
         }
         cerrarModal();
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        if (window.navegar) await window.navegar();
       } catch (err) {
         errBox.textContent = err.message || "Error al guardar el recibo";
         errBox.style.display = "block";
@@ -419,7 +419,7 @@ export default vista("pagos-recurrentes", async () => {
           pagos: pagosAEjecutar,
         });
         alert(`✅ ¡Listo! Se han aplicado ${res.movimientos_creados} recibos en ${ctaNombre} por un total de −${res.total_gastado} €.`);
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        if (window.navegar) await window.navegar();
       } catch (err) {
         btn.disabled = false;
         btn.textContent = `⚡ Aplicar Recibos ${ctaNombre}`;
@@ -469,7 +469,7 @@ export default vista("pagos-recurrentes", async () => {
           pagos: pagosAEjecutar,
         });
         alert(`🎉 ¡Excelente! Se han aplicado con éxito ${res.movimientos_creados} recibos en tus bancos por un total de −${res.total_gastado} €.`);
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        if (window.navegar) await window.navegar();
       } catch (err) {
         btnEjecutarTodos.disabled = false;
         btnEjecutarTodos.textContent = `🚀 Aplicar Todos los Recibos (${totalGeneral} €)`;

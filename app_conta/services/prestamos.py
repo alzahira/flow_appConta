@@ -159,15 +159,23 @@ def actualizar_prestamo(
         if tipo in TIPOS_PRESTAMO_VALIDOS:
             prestamo.tipo = tipo
 
+    if "importe_inicial_centimos" in datos:
+        inicial = int(datos["importe_inicial_centimos"])
+        if inicial <= 0:
+            raise ErrorValidacion("El capital inicial debe ser mayor que cero.")
+        prestamo.importe_inicial_centimos = inicial
+
     if "importe_pendiente_centimos" in datos:
         pendiente = int(datos["importe_pendiente_centimos"])
         if pendiente < 0:
             raise ErrorValidacion("El saldo pendiente no puede ser negativo.")
         if pendiente > prestamo.importe_inicial_centimos:
-            raise ErrorValidacion("El saldo pendiente no puede ser superior al capital inicial.")
+            prestamo.importe_inicial_centimos = pendiente
         prestamo.importe_pendiente_centimos = pendiente
         if pendiente == 0:
             prestamo.activo = False
+        else:
+            prestamo.activo = True
 
     if "cuota_mensual_centimos" in datos:
         cuota = datos["cuota_mensual_centimos"]

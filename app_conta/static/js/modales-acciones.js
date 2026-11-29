@@ -3159,6 +3159,153 @@ export async function abrirModalPagarGastoPrevision({ id, concepto, actual = "0.
 }
 
 // --------------------------------------------------------------------------
+// 15. MODAL EDITAR / AJUSTAR PRÉSTAMO
+// --------------------------------------------------------------------------
+export async function abrirModalEditarPrestamo(prestamoId) {
+  const overlay = crearOverlay();
+  overlay.innerHTML = `
+    <div class="modal-card">
+      <div class="modal-loading">Cargando préstamo...</div>
+    </div>
+  `;
+
+  try {
+    const prestamo = await API.get(`/prestamos/${prestamoId}`);
+    if (!prestamo) throw new Error("Préstamo no encontrado");
+
+    overlay.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-badge-action neutral">✏️ EDITAR PRÉSTAMO</span>
+            <h3 class="modal-title">Ajustar Préstamo / Financiación</h3>
+            <p class="modal-subtitle">Modifica el capital, la cuota o las condiciones del préstamo</p>
+          </div>
+          <button type="button" class="modal-btn-close" id="btn-cerrar-modal" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <form id="form-editar-prestamo" class="modal-form">
+          <div class="modal-grid-fields">
+            <div class="modal-field">
+              <label for="ep-nombre" class="form-label">Nombre del préstamo *</label>
+              <input id="ep-nombre" name="nombre" value="${esc(prestamo.nombre || '')}" required>
+            </div>
+
+            <div class="modal-field">
+              <label for="ep-entidad" class="form-label">Entidad / Origen *</label>
+              <input id="ep-entidad" name="entidad" value="${esc(prestamo.entidad || '')}" placeholder="Ej. Bote ahorro, Santander, BBVA..." required>
+            </div>
+
+            <div class="modal-field">
+              <label for="ep-tipo" class="form-label">Tipo de financiación *</label>
+              <select id="ep-tipo" name="tipo" required>
+                <option value="coche" ${prestamo.tipo === "coche" ? "selected" : ""}>Vehículo (Coche/Moto)</option>
+                <option value="personal" ${prestamo.tipo === "personal" ? "selected" : ""}>Personal</option>
+                <option value="hipoteca" ${prestamo.tipo === "hipoteca" ? "selected" : ""}>Hipoteca</option>
+                <option value="consumo" ${prestamo.tipo === "consumo" ? "selected" : ""}>Consumo</option>
+                <option value="otro" ${prestamo.tipo === "otro" ? "selected" : ""}>Otro</option>
+              </select>
+            </div>
+
+            <div class="modal-field">
+              <label for="ep-inicial" class="form-label">Capital inicial financiado (€) *</label>
+              <input id="ep-inicial" name="importe_inicial" type="number" step="0.01" min="0.01" value="${prestamo.importe_inicial || ''}" required>
+            </div>
+
+            <div class="modal-field">
+              <label for="ep-pendiente" class="form-label">Capital pendiente actual (€) *</label>
+              <input id="ep-pendiente" name="importe_pendiente" type="number" step="0.01" min="0" value="${prestamo.importe_pendiente || ''}" required>
+            </div>
+
+            <div class="modal-field">
+              <label for="ep-cuota" class="form-label">Cuota mensual (€, opcional)</label>
+              <input id="ep-cuota" name="cuota_mensual" type="number" step="0.01" min="0" value="${prestamo.cuota_mensual || ''}" placeholder="0.00">
+            </div>
+          </div>
+
+          <div id="ep-err" class="modal-error-box" style="display: none;"></div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="btn-cancelar-modal">Cancelar</button>
+            <button type="submit" class="btn-primary ok" id="btn-guardar-prestamo">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    overlay.querySelector("#btn-cerrar-modal").addEventListener("click", cerrarModalActivo);
+    overlay.querySelector("#btn-cancelar-modal").addEventListener("click", cerrarModalActivo);
+
+    const form = overlay.querySelector("#form-editar-prestamo");
+    const errBox = overlay.querySelector("#ep-err");
+    const btnSubmit = overlay.querySelector("#btn-guardar-prestamo");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.style.display = "none";
+      btnSubmit.disabled = true;
+
+      const nombre = overlay.querySelector("#ep-nombre").value.trim();
+      const entidad = overlay.querySelector("#ep-entidad").value.trim();
+      const tipo = overlay.querySelector("#ep-tipo").value;
+      const rawInicial = parseFloat(overlay.querySelector("#ep-inicial").value || "0");
+      const rawPendiente = parseFloat(overlay.querySelector("#ep-pendiente").value || "0");
+      const cuotaVal = overlay.querySelector("#ep-cuota").value.trim();
+
+      if (!nombre) {
+        errBox.textContent = "El nombre es obligatorio.";
+        errBox.style.display = "block";
+        btnSubmit.disabled = false;
+        return;
+      }
+      if (isNaN(rawInicial) || rawInicial <= 0) {
+        errBox.textContent = "El capital inicial debe ser mayor que cero.";
+        errBox.style.display = "block";
+        btnSubmit.disabled = false;
+        return;
+      }
+      if (isNaN(rawPendiente) || rawPendiente < 0) {
+        errBox.textContent = "El capital pendiente no puede ser negativo.";
+        errBox.style.display = "block";
+        btnSubmit.disabled = false;
+        return;
+      }
+
+      const payload = {
+        nombre,
+        entidad,
+        tipo,
+        importe_inicial: rawInicial.toFixed(2),
+        importe_pendiente: rawPendiente.toFixed(2),
+        cuota_mensual: cuotaVal === "" ? null : parseFloat(cuotaVal).toFixed(2),
+      };
+
+      try {
+        await API.patch(`/prestamos/${prestamo.id}`, payload);
+        cerrarModalActivo();
+        if (window.navegar) await window.navegar();
+        else location.reload();
+      } catch (err) {
+        btnSubmit.disabled = false;
+        errBox.textContent = err.message || "Error al actualizar el préstamo";
+        errBox.style.display = "block";
+      }
+    });
+  } catch (err) {
+    overlay.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Error</h3>
+          <button type="button" class="modal-btn-close" id="btn-cerrar-modal">&times;</button>
+        </div>
+        <div class="modal-body"><p>${esc(err.message)}</p></div>
+      </div>
+    `;
+    overlay.querySelector("#btn-cerrar-modal")?.addEventListener("click", cerrarModalActivo);
+  }
+}
+
+// --------------------------------------------------------------------------
 // DELEGACIÓN GLOBAL DE BOTONES DE ACCIÓN RÁPIDA
 // --------------------------------------------------------------------------
 export function iniciarModalesAcciones() {

@@ -41,6 +41,33 @@ ESTADO_CUADRADO = "cuadrado"
 ESTADO_REVISAR = "revisar"
 
 
+def _es_movimiento_interno_o_excluido(desc: str | None) -> bool:
+    if not desc:
+        return False
+    d = desc.lower()
+    if (
+        d.startswith("adelanto deuda:")
+        or d.startswith("cobro deuda")
+        or "adelanto deuda:" in d
+        or "cobro deuda" in d
+        or d.startswith("factura previsión:")
+        or d.startswith("factura prevision:")
+        or d.startswith("previsión:")
+        or d.startswith("prevision:")
+    ):
+        return True
+    if "amortiza" in d and (
+        "prstamo" in d
+        or "prestamo" in d
+        or "coche" in d
+        or "hyundai" in d
+    ):
+        return True
+    if "pago préstamo" in d or "pago prestamo" in d:
+        return True
+    return False
+
+
 def calcular_conciliacion(db: Session, hogar_id: int | None = None) -> dict[str, object]:
     """Calcula el estado de conciliación completo (importes en céntimos enteros).
 
@@ -104,30 +131,7 @@ def calcular_conciliacion(db: Session, hogar_id: int | None = None) -> dict[str,
     sin_asignar = sum(
         m.importe_centimos
         for m in movimientos
-        if m.bote_id is None
-        and not (
-            m.descripcion
-            and (
-                m.descripcion.startswith("Adelanto deuda:")
-                or m.descripcion.startswith("Cobro deuda ")
-                or "adelanto deuda:" in m.descripcion.lower()
-                or "cobro deuda" in m.descripcion.lower()
-                or m.descripcion.lower().startswith("factura previsión:")
-                or m.descripcion.lower().startswith("factura prevision:")
-                or m.descripcion.lower().startswith("previsión:")
-                or m.descripcion.lower().startswith("prevision:")
-                or "amortización préstamo" in m.descripcion.lower()
-                or "amortizacion prestamo" in m.descripcion.lower()
-                or "amortización de préstamo" in m.descripcion.lower()
-                or "amortizacion de prestamo" in m.descripcion.lower()
-                or "amortización coche" in m.descripcion.lower()
-                or "amortizacion coche" in m.descripcion.lower()
-                or "amortización hyundai" in m.descripcion.lower()
-                or "amortizacion hyundai" in m.descripcion.lower()
-                or "pago préstamo" in m.descripcion.lower()
-                or "pago prestamo" in m.descripcion.lower()
-            )
-        )
+        if m.bote_id is None and not _es_movimiento_interno_o_excluido(m.descripcion)
     )
 
     diferencia = saldo_total_cuentas - saldo_inicial_total - (saldo_total_botes_saldo + sin_asignar)
@@ -226,7 +230,7 @@ def calcular_conciliacion(db: Session, hogar_id: int | None = None) -> dict[str,
         "saldo_total_botes": saldo_total_botes_saldo,
         "sin_asignar": sin_asignar,
         "diferencia": diferencia,
-        "estado": ESTADO_CUADRADO if diferencia == 0 else ESTADO_REVISAR,
+        "estado": estado_formula,
         # Fórmula del Usuario
         "total_botes_formula": tot_botes_formula,
         "botes_generales_formula": tot_botes_generales,

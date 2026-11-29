@@ -359,6 +359,43 @@ def eliminar_movimiento(
     mov.eliminado = True
     db.add(AuditoriaMovimiento(movimiento_id=mov.id, accion="eliminado", cambios={}))
 
+    # Reversión de amortización de préstamos si procedía de una plantilla de nómina/reparto
+    if ("coche" in desc_baja or "hyundai" in desc_baja) and (
+        "amortiza" in desc_baja or "prstamo" in desc_baja or "prestamo" in desc_baja
+    ):
+        from app_conta.models.prestamo import Prestamo
+
+        prestamo_coche = db.scalar(
+            select(Prestamo).where(
+                (Prestamo.hogar_id == str(mov.hogar_id)) | (Prestamo.hogar_id == mov.hogar_id),
+                (Prestamo.nombre.ilike("%coche%") | Prestamo.nombre.ilike("%hyundai%")),
+            )
+        )
+        if prestamo_coche:
+            prestamo_coche.importe_pendiente_centimos += mov.importe_centimos
+            if not prestamo_coche.activo and prestamo_coche.importe_pendiente_centimos > 0:
+                prestamo_coche.activo = True
+
+    # Reversión de cuota DAZN si procedía de una plantilla de nómina/reparto
+    if "dazn" in desc_baja:
+        from app_conta.models.deuda import Deuda
+
+        deuda_dazn = db.scalar(
+            select(Deuda).where(
+                (Deuda.hogar_id == str(mov.hogar_id)) | (Deuda.hogar_id == mov.hogar_id),
+                (Deuda.deudor.ilike("%dazn%") | Deuda.concepto.ilike("%dazn%")),
+            )
+        )
+        if deuda_dazn:
+            deuda_dazn.importe_cobrado_centimos = max(
+                0, deuda_dazn.importe_cobrado_centimos - mov.importe_centimos
+            )
+            if (
+                deuda_dazn.estado == "saldado"
+                and deuda_dazn.importe_cobrado_centimos < deuda_dazn.importe_inicial_centimos
+            ):
+                deuda_dazn.estado = "pendiente"
+
 
 def listar_movimientos_eliminados(
     db: Session, hogar_id: int | str | None = None, limit: int = 30
@@ -388,6 +425,43 @@ def restaurar_movimiento(
     exigir_hogar(mov, hogar_id, f"Movimiento {movimiento_id}")
     mov.eliminado = False
     db.add(AuditoriaMovimiento(movimiento_id=mov.id, accion="restaurado", cambios={}))
+
+    desc_rest = (mov.descripcion or "").lower().strip()
+    if ("coche" in desc_rest or "hyundai" in desc_rest) and (
+        "amortiza" in desc_rest or "prstamo" in desc_rest or "prestamo" in desc_rest
+    ):
+        from app_conta.models.prestamo import Prestamo
+
+        prestamo_coche = db.scalar(
+            select(Prestamo).where(
+                (Prestamo.hogar_id == str(mov.hogar_id)) | (Prestamo.hogar_id == mov.hogar_id),
+                (Prestamo.nombre.ilike("%coche%") | Prestamo.nombre.ilike("%hyundai%")),
+            )
+        )
+        if prestamo_coche:
+            prestamo_coche.importe_pendiente_centimos = max(
+                0, prestamo_coche.importe_pendiente_centimos - mov.importe_centimos
+            )
+            if prestamo_coche.importe_pendiente_centimos == 0:
+                prestamo_coche.activo = False
+
+    if "dazn" in desc_rest:
+        from app_conta.models.deuda import Deuda
+
+        deuda_dazn = db.scalar(
+            select(Deuda).where(
+                (Deuda.hogar_id == str(mov.hogar_id)) | (Deuda.hogar_id == mov.hogar_id),
+                (Deuda.deudor.ilike("%dazn%") | Deuda.concepto.ilike("%dazn%")),
+            )
+        )
+        if deuda_dazn:
+            deuda_dazn.importe_cobrado_centimos = min(
+                deuda_dazn.importe_inicial_centimos,
+                deuda_dazn.importe_cobrado_centimos + mov.importe_centimos,
+            )
+            if deuda_dazn.importe_cobrado_centimos >= deuda_dazn.importe_inicial_centimos:
+                deuda_dazn.estado = "saldado"
+
     db.flush()
     return mov
 

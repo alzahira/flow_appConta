@@ -52,13 +52,31 @@ def test_crud_prestamos_api(client):
     assert p_pagado["importe_pendiente"] == "8750.00"
     assert p_pagado["amortizado"] == "6250.00"
 
-    # 4. Modificar notas
+    # 4. Modificar notas, capital pendiente e inicial con formato europeo
     res_patch = client.patch(
         f"/api/v1/prestamos/{p_id}",
-        json={"notas": "Cuota domiciliada"},
+        json={
+            "notas": "Cuota domiciliada",
+            "importe_inicial": "16.000,50",
+            "importe_pendiente": "7.389,06",
+            "cuota_mensual": "200,00",
+        },
     )
     assert res_patch.status_code == 200
-    assert res_patch.json()["notas"] == "Cuota domiciliada"
+    patched = res_patch.json()
+    assert patched["notas"] == "Cuota domiciliada"
+    assert patched["importe_inicial"] == "16000.50"
+    assert patched["importe_pendiente"] == "7389.06"
+    assert patched["cuota_mensual"] == "200.00"
+
+    # 4b. Auto-expansión si pendiente supera inicial
+    res_patch_sup = client.patch(
+        f"/api/v1/prestamos/{p_id}",
+        json={"importe_pendiente": "18.000,00"},
+    )
+    assert res_patch_sup.status_code == 200
+    assert res_patch_sup.json()["importe_pendiente"] == "18000.00"
+    assert res_patch_sup.json()["importe_inicial"] == "18000.00"
 
     # 5. Eliminar
     res_del = client.delete(f"/api/v1/prestamos/{p_id}")

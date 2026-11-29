@@ -26,20 +26,32 @@ from app_conta.services.prestamos import (
 router = APIRouter(prefix="/prestamos", tags=["prestamos"])
 
 
+def _limpiar_imp_str(valor: str | int | float | None) -> str:
+    if valor is None:
+        return ""
+    s = str(valor).replace("€", "").strip()
+    if "." in s and "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    elif "," in s:
+        s = s.replace(",", ".")
+    return s
+
+
 def _parse_imp(valor: str | int | float | None) -> int:
     if valor is None:
         return 0
     try:
-        return euros_a_centimos(str(valor))
+        return euros_a_centimos(_limpiar_imp_str(valor))
     except ErrorImporte as exc:
         raise ErrorValidacion(str(exc)) from exc
 
 
 def _parse_imp_opcional(valor: str | int | float | None) -> int | None:
-    if valor is None or str(valor).strip() == "":
+    limpio = _limpiar_imp_str(valor)
+    if limpio == "":
         return None
     try:
-        return euros_a_centimos(str(valor))
+        return euros_a_centimos(limpio)
     except ErrorImporte as exc:
         raise ErrorValidacion(str(exc)) from exc
 
@@ -63,6 +75,7 @@ class PrestamoUpdate(BaseModel):
     nombre: str | None = None
     entidad: str | None = None
     tipo: str | None = None
+    importe_inicial: str | int | float | None = None
     importe_pendiente: str | int | float | None = None
     cuota_mensual: str | int | float | None = None
     cuenta_id: int | None = None
@@ -194,6 +207,9 @@ def patch_prestamo(
 ) -> dict[str, Any]:
     """Modifica datos o saldo de un préstamo."""
     datos = payload.model_dump(exclude_unset=True)
+
+    if "importe_inicial" in datos and datos["importe_inicial"] is not None:
+        datos["importe_inicial_centimos"] = _parse_imp(datos.pop("importe_inicial"))
 
     if "importe_pendiente" in datos and datos["importe_pendiente"] is not None:
         datos["importe_pendiente_centimos"] = _parse_imp(datos.pop("importe_pendiente"))

@@ -21,7 +21,7 @@ import "./views/categorias.js";
 import "./views/importar.js";
 import "./views/copia-seguridad.js";
 import "./views/pagos-recurrentes.js";
-import { iniciarModalesAcciones } from "./modales-acciones.js";
+import { iniciarModalesAcciones, abrirModalEditarPrestamo } from "./modales-acciones.js";
 
 export function irA(ruta, reemplazar = false) {
   const limpia = String(ruta || "").replace(/^#\/?/, "").replace(/^\//, "");
@@ -784,30 +784,11 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-  // Préstamos: Editar datos rápidos (capital pendiente / cuota mensual)
+  // Préstamos: Editar datos completos vía modal Fintech
   const btnEditarPrestamo = e.target.closest('[data-accion="editar-prestamo"]');
   if (btnEditarPrestamo) {
     const id = Number(btnEditarPrestamo.dataset.id);
-    const nombre = btnEditarPrestamo.dataset.nombre || "este préstamo";
-    const pendienteActual = prompt(
-      `Actualizar capital pendiente para "${nombre}" (€):`,
-      btnEditarPrestamo.dataset.pendiente || ""
-    );
-    if (pendienteActual === null) return;
-    const cuotaActual = prompt(
-      "Cuota mensual (€, o vacío si no aplica):",
-      btnEditarPrestamo.dataset.cuota || ""
-    );
-    if (cuotaActual === null) return;
-    try {
-      await API.patch(`/prestamos/${id}`, {
-        importe_pendiente: pendienteActual.replace(",", ".").trim(),
-        cuota_mensual: cuotaActual.trim() === "" ? null : cuotaActual.replace(",", ".").trim(),
-      });
-      await navegar();
-    } catch (err) {
-      alert(`No se pudo actualizar el préstamo: ${err.message}`);
-    }
+    abrirModalEditarPrestamo(id);
     return;
   }
 
@@ -987,7 +968,7 @@ if ("serviceWorker" in navigator) {
   if ("caches" in window) {
     caches.keys().then((keys) => {
       keys.forEach((key) => {
-        if (key !== "app-conta-shell-v102") {
+        if (key !== "app-conta-shell-v103") {
           caches.delete(key);
         }
       });
