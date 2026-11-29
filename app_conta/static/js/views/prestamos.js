@@ -172,9 +172,12 @@ function tarjetaPrestamoCompleta(p, cuentas) {
                 <div class="campo">
                   <label style="font-size: 0.74rem;">Descontar de la cuenta</label>
                   <select name="cuenta_id" style="font-size: 0.84rem; padding: 0.45rem 0.75rem;">
-                    <option value="">— Sin apunte en cuenta —</option>
+                    <option value="">— Sin apunte en cuenta (préstamo interno / ya ingresado) —</option>
                     ${opcionesCuentas}
                   </select>
+                  <small style="font-size: 0.68rem; color: var(--fg-muted); display: block; margin-top: 2px;">
+                    Elige banco solo si sale dinero hacia una financiera externa. Si es amortización interna con nómina, deja «Sin apunte».
+                  </small>
                 </div>
                 <div class="campo">
                   <label style="font-size: 0.74rem;">Concepto del apunte</label>

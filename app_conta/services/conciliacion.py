@@ -22,6 +22,7 @@ Universo de cálculo: cuentas NO archivadas y sus movimientos NO eliminados.
 from __future__ import annotations
 
 from datetime import date
+import unicodedata
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -41,29 +42,33 @@ ESTADO_CUADRADO = "cuadrado"
 ESTADO_REVISAR = "revisar"
 
 
+def _normalizar_texto(texto: str | None) -> str:
+    if not texto:
+        return ""
+    nfkd = unicodedata.normalize("NFKD", texto)
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
 def _es_movimiento_interno_o_excluido(desc: str | None) -> bool:
     if not desc:
         return False
-    d = desc.lower()
+    d = _normalizar_texto(desc)
     if (
         d.startswith("adelanto deuda:")
         or d.startswith("cobro deuda")
         or "adelanto deuda:" in d
         or "cobro deuda" in d
-        or d.startswith("factura previsión:")
         or d.startswith("factura prevision:")
-        or d.startswith("previsión:")
         or d.startswith("prevision:")
     ):
         return True
     if "amortiza" in d and (
-        "prstamo" in d
-        or "prestamo" in d
+        "prestamo" in d
         or "coche" in d
         or "hyundai" in d
     ):
         return True
-    if "pago préstamo" in d or "pago prestamo" in d:
+    if "pago prestamo" in d:
         return True
     return False
 
