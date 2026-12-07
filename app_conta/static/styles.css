@@ -2621,6 +2621,51 @@ button[type="submit"]:hover {
   color: var(--fg-2);
 }
 
+.glass-account-card.is-clickable,
+.acc-breakdown-row.is-clickable {
+  cursor: pointer;
+}
+
+.acc-breakdown-row.is-clickable {
+  padding-left: 0.65rem;
+  padding-right: 0.65rem;
+  margin-left: -0.65rem;
+  margin-right: -0.65rem;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.acc-breakdown-row.is-clickable:hover {
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.acc-card-hint {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--accent-text, var(--accent));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tx-running-balance {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--fg-2);
+  margin-top: 2px;
+  display: block;
+}
+
+.acc-saldo-inicial-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-lg);
+}
+
 /* Acordeón de Cristal para Dar de Alta Cuenta */
 .glass-accordion {
   background: var(--glass);

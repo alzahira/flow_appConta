@@ -401,6 +401,10 @@ document.addEventListener("click", (e) => {
     (href.startsWith("/") && !href.startsWith("/static/") && !href.startsWith("/api/"))
   ) {
     e.preventDefault();
+    const limpia = href.replace(/^#\/?/, "").replace(/^\//, "");
+    if (limpia === "cuentas") {
+      import("./views/cuentas.js").then(({ seleccionarCuenta }) => seleccionarCuenta(null));
+    }
     irA(href);
   }
 });
@@ -975,7 +979,7 @@ if ("serviceWorker" in navigator) {
   if ("caches" in window) {
     caches.keys().then((keys) => {
       keys.forEach((key) => {
-        if (key !== "app-conta-shell-v107") {
+        if (key !== "app-conta-shell-v108") {
           caches.delete(key);
         }
       });
@@ -983,7 +987,7 @@ if ("serviceWorker" in navigator) {
   }
 
   navigator.serviceWorker
-    .register("/static/sw.js?v=107")
+    .register("/static/sw.js?v=108")
     .then((reg) => reg.update())
     .catch(() => {});
   let refreshing = false;
