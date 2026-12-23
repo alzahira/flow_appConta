@@ -49,6 +49,9 @@ function tarjetaGastoAnual(g, mesActivoNombre) {
             </svg>
           </button>
           <div class="card-more-dropdown">
+            <button type="button" class="dropdown-item" data-accion="pagar-gasto" data-id="${g.id}" data-concepto="${esc(g.concepto)}" data-actual="${g.pagado_real}">
+              ${icono("plus")} Registrar factura / recibo
+            </button>
             <button type="button" class="dropdown-item-danger" style="color: var(--fg);" data-accion="editar-gasto" data-id="${g.id}" data-concepto="${esc(g.concepto)}" data-fecha="${esc(g.fecha_cobro)}" data-anual="${g.importe_anual}" data-cuota="${g.cuota_mensual}" data-notas="${esc(g.notas || "")}">
               ${icono("editar")} Modificar gasto
             </button>
@@ -95,7 +98,7 @@ function tarjetaGastoAnual(g, mesActivoNombre) {
           <span style="color: var(--fg-2); font-size: 0.72rem; display: block;">Factura pagada</span>
           <strong style="color: var(--fg); font-variant-numeric: tabular-nums; font-size: 0.92rem;">${importe(g.pagado_real)}</strong>
         </div>
-        <button type="button" class="btn-secondary mini" data-accion="pagar-gasto" data-id="${g.id}" data-concepto="${esc(g.concepto)}" data-actual="${g.pagado_real}" style="font-size: 0.75rem; padding: 0.35rem 0.7rem; border-radius: 8px;">
+        <button type="button" class="btn-primary mini" data-accion="pagar-gasto" data-id="${g.id}" data-concepto="${esc(g.concepto)}" data-actual="${g.pagado_real}" style="font-size: 0.78rem; padding: 0.4rem 0.85rem; border-radius: var(--radius-pill);">
           ${icono("plus")} Factura / Recibo
         </button>
       </div>

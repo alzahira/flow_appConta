@@ -979,7 +979,7 @@ if ("serviceWorker" in navigator) {
   if ("caches" in window) {
     caches.keys().then((keys) => {
       keys.forEach((key) => {
-        if (key !== "app-conta-shell-v108") {
+        if (key !== "app-conta-shell-v109") {
           caches.delete(key);
         }
       });
@@ -987,7 +987,7 @@ if ("serviceWorker" in navigator) {
   }
 
   navigator.serviceWorker
-    .register("/static/sw.js?v=108")
+    .register("/static/sw.js?v=109")
     .then((reg) => reg.update())
     .catch(() => {});
   let refreshing = false;
